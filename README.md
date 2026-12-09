@@ -13,9 +13,9 @@ Captura automática del tablero **«PORTADAS PY»** de Meltwater para el respald
 
 | Secret | Valor |
 |---|---|
-| `MELTWATER_URL` | Link público (snapshot) del tablero «PORTADAS PY» |
-| `MELTWATER_PASSWORD` | Contraseña del tablero |
-| `WORKER_INGEST_URL` | `https://portadaspyscrap.reports-dca.workers.dev/ingest` (si falta, el script usa este valor por defecto) |
+| `MELTWATER_URL_PORTADAS_PY` | Link público (snapshot) del tablero «PORTADAS PY» |
+| `MELTWATER_PASSWORD_PORTADAS_PY` | Contraseña del tablero |
+| `PORTADAS_PY_INGEST_URL` | `https://portadaspyscrap.reports-dca.workers.dev/ingest` (si falta, el script usa este valor por defecto) |
 | `SYNC_TOKEN` | El mismo valor que el secret `SYNC_TOKEN` del worker |
 
 ## Disparo desde cron-job.org

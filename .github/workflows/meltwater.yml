@@ -34,9 +34,10 @@ jobs:
 
       - name: Ejecutar capture
         env:
-          MELTWATER_URL: ${{ secrets.MELTWATER_URL }}
-          MELTWATER_PASSWORD: ${{ secrets.MELTWATER_PASSWORD }}
-          WORKER_INGEST_URL: ${{ secrets.WORKER_INGEST_URL }}
+          # Secrets del repo (nombres propios de este repo) → variables estándar del script.
+          MELTWATER_URL: ${{ secrets.MELTWATER_URL_PORTADAS_PY }}
+          MELTWATER_PASSWORD: ${{ secrets.MELTWATER_PASSWORD_PORTADAS_PY }}
+          WORKER_INGEST_URL: ${{ secrets.PORTADAS_PY_INGEST_URL }}
           SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
           mkdir -p debug_output
