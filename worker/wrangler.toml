@@ -1,4 +1,4 @@
-name = "portadas-py-meltwater"
+name = "portadaspyscrap"
 main = "worker_portadas_py_mw.js"
 compatibility_date = "2026-12-01"
 

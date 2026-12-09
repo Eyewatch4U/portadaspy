@@ -1,44 +1,70 @@
-name: Meltwater Capture · Portadas Paraguay
+name: Meltwater Auto-Capture · Portadas PY
 
 on:
-  # Disparo externo desde cron-job.org cada 30 min entre 22:00 y 06:45 (hora de Uruguay).
-  # La última captura tiene que llegar antes de la corrida de PY del worker de portadas (06:55).
-  # No usamos schedule interno para no duplicar la corrida.
+  # Disparo externo desde cron-job.org (workflow_dispatch), cada 30 min entre 22:00 y 06:45 UY
+  # (antes de la corrida de PY de portadasdiarias, 06:55). Sin schedule nativo.
   workflow_dispatch:
 
 concurrency:
-  group: portadaspy-capture
+  group: portadas-py-capture
   cancel-in-progress: false
+
+permissions:
+  contents: write
 
 jobs:
   capture:
-    name: Capturar tablero y postear al Worker
+    name: Capturar Meltwater y enviar al worker
     runs-on: ubuntu-latest
     timeout-minutes: 10
+
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - name: Checkout repo
+        uses: actions/checkout@v4
+
+      - name: Setup Python 3.11
+        uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+
       - name: Instalar Playwright + Chromium
         run: |
-          pip install -r requirements.txt
+          pip install playwright==1.47.0
           playwright install chromium --with-deps
-      - name: Capturar
+
+      - name: Ejecutar capture
         env:
-          MELTWATER_URL: ${{ secrets.MELTWATER_URL }}             # link público del tablero "PORTADAS PY"
+          MELTWATER_URL: ${{ secrets.MELTWATER_URL }}
           MELTWATER_PASSWORD: ${{ secrets.MELTWATER_PASSWORD }}
-          WORKER_INGEST_URL: ${{ secrets.WORKER_INGEST_URL }}     # https://portadas-py-meltwater.<sub>.workers.dev/ingest
-          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}                   # mismo valor que el secret SYNC_TOKEN del worker
-          JITTER_SECONDS: '45'
+          WORKER_INGEST_URL: ${{ secrets.WORKER_INGEST_URL }}
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}
         run: |
           mkdir -p debug_output
           python capture_meltwater.py 2>&1 | tee debug_output/full_log.txt
           exit ${PIPESTATUS[0]}
-      - name: Subir debug (si falla)
+
+      - name: Commit debug log to repo (on failure)
         if: failure()
-        uses: actions/upload-artifact@v4
-        with:
-          name: debug-${{ github.run_id }}
-          path: debug_output/
-          retention-days: 7
+        run: |
+          if [ -d debug_output ]; then
+            for f in debug_output/*; do
+              if [ -f "$f" ] && [ $(stat -c%s "$f") -gt 100000 ]; then
+                head -c 100000 "$f" > "$f.trunc" && mv "$f.trunc" "$f"
+              fi
+            done
+            rm -f debug_output/final.png
+            # nunca comitear tokens firmados
+            sed -i -E 's/(snapshot_token|X-Amz-[A-Za-z]+|Signature|token)=[^&" ]+/\1=REDACTED/g' debug_output/* || true
+            git config user.email "actions@github.com"
+            git config user.name "github-actions[bot]"
+            rm -rf latest_failure && mkdir -p latest_failure
+            cp -r debug_output/* latest_failure/ 2>/dev/null || true
+            git add latest_failure/
+            git commit -m "debug: failure $(date -u +%Y-%m-%dT%H:%M:%SZ)" || echo "(nothing to commit)"
+            git pull --rebase origin main || true
+            git push
+          fi
+
+      - name: Resultado
+        if: always()
+        run: echo "Ejecución finalizada a las $(date -u '+%Y-%m-%d %H:%M:%S') UTC"
