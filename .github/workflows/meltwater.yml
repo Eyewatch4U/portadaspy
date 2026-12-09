@@ -1,0 +1,44 @@
+name: Meltwater Capture · Portadas Paraguay
+
+on:
+  # Disparo externo desde cron-job.org cada 30 min entre 22:00 y 06:45 (hora de Uruguay).
+  # La última captura tiene que llegar antes de la corrida de PY del worker de portadas (06:55).
+  # No usamos schedule interno para no duplicar la corrida.
+  workflow_dispatch:
+
+concurrency:
+  group: portadaspy-capture
+  cancel-in-progress: false
+
+jobs:
+  capture:
+    name: Capturar tablero y postear al Worker
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Instalar Playwright + Chromium
+        run: |
+          pip install -r requirements.txt
+          playwright install chromium --with-deps
+      - name: Capturar
+        env:
+          MELTWATER_URL: ${{ secrets.MELTWATER_URL }}             # link público del tablero "PORTADAS PY"
+          MELTWATER_PASSWORD: ${{ secrets.MELTWATER_PASSWORD }}
+          WORKER_INGEST_URL: ${{ secrets.WORKER_INGEST_URL }}     # https://portadas-py-meltwater.<sub>.workers.dev/ingest
+          SYNC_TOKEN: ${{ secrets.SYNC_TOKEN }}                   # mismo valor que el secret SYNC_TOKEN del worker
+          JITTER_SECONDS: '45'
+        run: |
+          mkdir -p debug_output
+          python capture_meltwater.py 2>&1 | tee debug_output/full_log.txt
+          exit ${PIPESTATUS[0]}
+      - name: Subir debug (si falla)
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: debug-${{ github.run_id }}
+          path: debug_output/
+          retention-days: 7

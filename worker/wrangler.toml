@@ -1,0 +1,12 @@
+name = "portadas-py-meltwater"
+main = "worker_portadas_py_mw.js"
+compatibility_date = "2026-12-01"
+
+# KV propio del respaldo de Paraguay (crear el namespace y pegar acá su id).
+[[kv_namespaces]]
+binding = "PORTADAS_PY_MW"
+id = "<ID_DEL_KV_PORTADAS_PY_MW>"
+
+# Secrets (wrangler secret put …):
+#   SYNC_TOKEN    → el mismo valor que el secret SYNC_TOKEN del repo (lo manda capture_meltwater.py)
+#   INGEST_TOKEN  → token para /py.json, /guia y /debug (el de portadasdiarias, o PY_MW_TOKEN allá)
